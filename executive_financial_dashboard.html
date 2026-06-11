@@ -1,0 +1,800 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Executive Financial Dashboard — FY2024</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  /* ── TOKENS ── */
+  :root {
+    --navy:       #0D1B2A;
+    --navy-mid:   #1A2E45;
+    --navy-card:  #162436;
+    --slate:      #4A6580;
+    --slate-light:#8DA5BB;
+    --mint:       #3ECFB2;
+    --mint-dim:   #2BA898;
+    --gold:       #F0A500;
+    --rose:       #E5596A;
+    --white:      #F0F4F8;
+    --white-dim:  #B8C9D9;
+    --border:     rgba(61,120,170,0.18);
+    --card-shadow:0 4px 24px rgba(0,0,0,0.35);
+    --radius:     12px;
+    --font-display: 'Inter', system-ui, sans-serif;
+  }
+
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--navy);
+    color: var(--white);
+    font-family: var(--font-display);
+    font-size: 13px;
+    line-height: 1.5;
+    min-height: 100vh;
+    padding: 24px 28px 40px;
+  }
+
+  /* ── HEADER ── */
+  .db-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 28px;
+  }
+  .db-header-left h1 {
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: -0.5px;
+    color: var(--white);
+  }
+  .db-header-left p {
+    color: var(--slate-light);
+    font-size: 12px;
+    margin-top: 3px;
+    font-weight: 400;
+  }
+  .db-badge {
+    background: var(--navy-mid);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 6px 16px;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--mint);
+    letter-spacing: 0.6px;
+    text-transform: uppercase;
+  }
+
+  /* ── ZONE LABEL ── */
+  .zone-label {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 1.4px;
+    text-transform: uppercase;
+    color: var(--slate);
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .zone-label::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  /* ── ZONE 1: KPI RIBBON ── */
+  .kpi-ribbon {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+    margin-bottom: 28px;
+  }
+  .kpi-card {
+    background: var(--navy-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px 22px;
+    box-shadow: var(--card-shadow);
+    position: relative;
+    overflow: hidden;
+    transition: transform 0.18s ease;
+  }
+  .kpi-card:hover { transform: translateY(-2px); }
+  .kpi-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0;
+    width: 3px;
+    height: 100%;
+    border-radius: 3px 0 0 3px;
+  }
+  .kpi-card.mint::before  { background: var(--mint); }
+  .kpi-card.gold::before  { background: var(--gold); }
+  .kpi-card.rose::before  { background: var(--rose); }
+  .kpi-card.slate::before { background: var(--slate-light); }
+
+  .kpi-label {
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.9px;
+    text-transform: uppercase;
+    color: var(--slate-light);
+    margin-bottom: 10px;
+  }
+  .kpi-value {
+    font-size: 28px;
+    font-weight: 800;
+    color: var(--white);
+    letter-spacing: -1px;
+    line-height: 1;
+    margin-bottom: 10px;
+  }
+  .kpi-value sup { font-size: 14px; font-weight: 600; vertical-align: super; letter-spacing: 0; }
+  .kpi-footer {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+  }
+  .yoy-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    padding: 2px 8px;
+    border-radius: 20px;
+    font-weight: 700;
+    font-size: 11px;
+  }
+  .yoy-badge.up   { background: rgba(62,207,178,0.14); color: var(--mint); }
+  .yoy-badge.down { background: rgba(229,89,106,0.14); color: var(--rose); }
+  .yoy-context { color: var(--slate-light); }
+
+  /* ── ZONE 2: MAIN CHARTS ── */
+  .main-row {
+    display: grid;
+    grid-template-columns: 3fr 2fr;
+    gap: 16px;
+    margin-bottom: 28px;
+  }
+  .chart-card {
+    background: var(--navy-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 22px 24px;
+    box-shadow: var(--card-shadow);
+  }
+  .chart-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--white);
+    margin-bottom: 4px;
+  }
+  .chart-subtitle {
+    font-size: 11px;
+    color: var(--slate-light);
+    margin-bottom: 18px;
+  }
+  .chart-canvas-wrap {
+    position: relative;
+    width: 100%;
+  }
+
+  /* ── WATERFALL ── */
+  .waterfall-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    margin-top: 4px;
+  }
+  .wf-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .wf-row:last-child { border-bottom: none; }
+  .wf-label {
+    width: 120px;
+    font-size: 11px;
+    color: var(--slate-light);
+    font-weight: 500;
+    flex-shrink: 0;
+  }
+  .wf-label.total-label { color: var(--white); font-weight: 700; }
+  .wf-bar-wrap {
+    flex: 1;
+    height: 22px;
+    position: relative;
+    display: flex;
+    align-items: center;
+  }
+  .wf-bar {
+    height: 16px;
+    border-radius: 3px;
+    position: absolute;
+  }
+  .wf-value {
+    width: 72px;
+    text-align: right;
+    font-size: 12px;
+    font-weight: 600;
+    flex-shrink: 0;
+  }
+  .wf-value.pos  { color: var(--mint); }
+  .wf-value.neg  { color: var(--rose); }
+  .wf-value.total{ color: var(--white); }
+
+  /* ── ZONE 3: BOTTOM ROW ── */
+  .bottom-row {
+    display: grid;
+    grid-template-columns: 3fr 2fr;
+    gap: 16px;
+  }
+
+  /* ── HEATMAP ── */
+  .heatmap-grid {
+    display: grid;
+    grid-template-columns: 64px repeat(5, 1fr);
+    gap: 4px;
+    margin-top: 4px;
+  }
+  .hm-header {
+    font-size: 10px;
+    color: var(--slate-light);
+    text-align: center;
+    padding: 4px 0;
+    font-weight: 600;
+  }
+  .hm-row-label {
+    font-size: 10px;
+    color: var(--slate-light);
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    padding-right: 6px;
+    font-weight: 600;
+  }
+  .hm-cell {
+    border-radius: 6px;
+    height: 38px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: default;
+    transition: transform 0.12s;
+  }
+  .hm-cell:hover { transform: scale(1.06); z-index: 2; position: relative; }
+  .hm-cell span { font-size: 9px; font-weight: 400; opacity: 0.75; margin-top: 1px; }
+  .hm-axis-title {
+    font-size: 10px;
+    color: var(--slate-light);
+    text-align: center;
+    margin-top: 8px;
+    letter-spacing: 0.7px;
+  }
+
+  /* ── DOUGHNUT ── */
+  .donut-wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0;
+  }
+  .donut-canvas-wrap {
+    position: relative;
+    width: 190px;
+    height: 190px;
+  }
+  .donut-center {
+    position: absolute;
+    top: 50%; left: 50%;
+    transform: translate(-50%,-50%);
+    text-align: center;
+    pointer-events: none;
+  }
+  .donut-center-val {
+    font-size: 22px;
+    font-weight: 800;
+    color: var(--white);
+    letter-spacing: -0.5px;
+  }
+  .donut-center-lbl {
+    font-size: 9px;
+    color: var(--slate-light);
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    font-weight: 600;
+  }
+  .donut-legend {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 18px;
+  }
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .legend-dot {
+    width: 10px; height: 10px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+  .legend-text {
+    flex: 1;
+    font-size: 11px;
+    color: var(--white-dim);
+    font-weight: 500;
+  }
+  .legend-pct {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--white);
+  }
+  .legend-bar-wrap {
+    width: 100%;
+    height: 3px;
+    background: var(--navy-mid);
+    border-radius: 2px;
+    margin-top: 3px;
+    overflow: hidden;
+  }
+  .legend-bar {
+    height: 100%;
+    border-radius: 2px;
+  }
+
+  /* ── FOOTER ── */
+  .db-footer {
+    margin-top: 28px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-top: 16px;
+    border-top: 1px solid var(--border);
+  }
+  .db-footer p { font-size: 10px; color: var(--slate); }
+</style>
+</head>
+<body>
+
+<!-- ═══════════════════════════════════════════════ HEADER -->
+<header class="db-header">
+  <div class="db-header-left">
+    <h1>Executive Financial Dashboard</h1>
+    <p>5-Year Performance Overview &nbsp;·&nbsp; Audit, Tax &amp; Advisory Practice</p>
+  </div>
+  <div class="db-badge">FY2020 – FY2024</div>
+</header>
+
+<!-- ═══════════════════════════════════════════════ ZONE 1: KPI RIBBON -->
+<div class="zone-label">Zone 1 &nbsp;·&nbsp; Key Performance Indicators</div>
+<div class="kpi-ribbon">
+
+  <div class="kpi-card mint">
+    <div class="kpi-label">Total Revenue</div>
+    <div class="kpi-value"><sup>$</sup>184.2M</div>
+    <div class="kpi-footer">
+      <span class="yoy-badge up">▲ 12.4%</span>
+      <span class="yoy-context">vs FY2023 $163.9M</span>
+    </div>
+  </div>
+
+  <div class="kpi-card gold">
+    <div class="kpi-label">EBITDA Margin</div>
+    <div class="kpi-value">31.6<sup>%</sup></div>
+    <div class="kpi-footer">
+      <span class="yoy-badge up">▲ 2.1 pts</span>
+      <span class="yoy-context">vs FY2023 29.5%</span>
+    </div>
+  </div>
+
+  <div class="kpi-card slate">
+    <div class="kpi-label">Net Profit</div>
+    <div class="kpi-value"><sup>$</sup>28.7M</div>
+    <div class="kpi-footer">
+      <span class="yoy-badge up">▲ 8.7%</span>
+      <span class="yoy-context">vs FY2023 $26.4M</span>
+    </div>
+  </div>
+
+  <div class="kpi-card rose">
+    <div class="kpi-label">Operating Cash Flow</div>
+    <div class="kpi-value"><sup>$</sup>41.3M</div>
+    <div class="kpi-footer">
+      <span class="yoy-badge down">▼ 3.2%</span>
+      <span class="yoy-context">vs FY2023 $42.7M</span>
+    </div>
+  </div>
+
+</div>
+
+<!-- ═══════════════════════════════════════════════ ZONE 2: MAIN CHARTS -->
+<div class="zone-label">Zone 2 &nbsp;·&nbsp; Revenue &amp; Profitability</div>
+<div class="main-row">
+
+  <!-- COMBO BAR + LINE -->
+  <div class="chart-card">
+    <div class="chart-title">Revenue &amp; Net Income Trend</div>
+    <div class="chart-subtitle">5-Year Performance (FY2020 – FY2024) &nbsp;·&nbsp; Bars = Revenue, Line = Net Income</div>
+    <div class="chart-canvas-wrap" style="height:270px">
+      <canvas id="comboChart"></canvas>
+    </div>
+  </div>
+
+  <!-- WATERFALL -->
+  <div class="chart-card">
+    <div class="chart-title">FY2024 P&amp;L Bridge</div>
+    <div class="chart-subtitle">Revenue → Net Income Waterfall (USD Millions)</div>
+    <div class="waterfall-wrap" id="waterfallChart"></div>
+  </div>
+
+</div>
+
+<!-- ═══════════════════════════════════════════════ ZONE 3: SCENARIO & SENSITIVITY -->
+<div class="zone-label">Zone 3 &nbsp;·&nbsp; Scenario &amp; Sensitivity Analysis</div>
+<div class="bottom-row">
+
+  <!-- HEATMAP -->
+  <div class="chart-card">
+    <div class="chart-title">NPV Sensitivity Matrix</div>
+    <div class="chart-subtitle">Net Present Value (USD M) across Revenue Growth &amp; Operating Margin scenarios</div>
+    <div class="heatmap-grid" id="heatmapGrid"></div>
+    <div style="display:flex; justify-content:space-between; margin-top:8px;">
+      <div class="hm-axis-title" style="flex:1; text-align:left; padding-left:64px;">← Operating Margin % →</div>
+    </div>
+    <div style="font-size:9px; color:var(--slate); margin-top:4px; padding-left:64px;">Revenue Growth % on vertical axis &nbsp;·&nbsp; Color scale: <span style="color:#E5596A">Low</span> → <span style="color:#F0A500">Mid</span> → <span style="color:#3ECFB2">High NPV</span></div>
+  </div>
+
+  <!-- DOUGHNUT -->
+  <div class="chart-card">
+    <div class="chart-title">Revenue Segment Breakdown</div>
+    <div class="chart-subtitle">FY2024 Contribution by Practice Area</div>
+    <div class="donut-wrap">
+      <div class="donut-canvas-wrap">
+        <canvas id="donutChart"></canvas>
+        <div class="donut-center">
+          <div class="donut-center-val">$184M</div>
+          <div class="donut-center-lbl">Total Revenue</div>
+        </div>
+      </div>
+      <div class="donut-legend" id="donutLegend"></div>
+    </div>
+  </div>
+
+</div>
+
+<!-- ═══════════════════════════════════════════════ FOOTER -->
+<footer class="db-footer">
+  <p>Data reflects internal 5-Year Financial Model · Figures in USD Millions unless stated · FY ends December 31</p>
+  <p>Prepared by Finance &amp; Strategy · Last updated June 2024 · Confidential</p>
+</footer>
+
+
+<script>
+/* ══════════════════════════════════════════════════════════
+   DATA MODEL
+══════════════════════════════════════════════════════════ */
+const years   = ['FY2020','FY2021','FY2022','FY2023','FY2024'];
+const revenue = [112.4, 128.7, 145.1, 163.9, 184.2];
+const netIncome=[15.8,  19.2,  22.6,  26.4,  28.7];
+
+Chart.defaults.color = '#8DA5BB';
+Chart.defaults.borderColor = 'rgba(61,120,170,0.14)';
+Chart.defaults.font.family = "'Inter', system-ui, sans-serif";
+
+/* ══════════════════════════════════════════════════════════
+   COMBO CHART (Bar + Line)
+══════════════════════════════════════════════════════════ */
+(function buildCombo(){
+  const ctx = document.getElementById('comboChart').getContext('2d');
+
+  // gradient fill for bars
+  const grad = ctx.createLinearGradient(0,0,0,260);
+  grad.addColorStop(0, 'rgba(26,70,110,0.95)');
+  grad.addColorStop(1, 'rgba(13,27,42,0.4)');
+
+  new Chart(ctx,{
+    data:{
+      labels: years,
+      datasets:[
+        {
+          type:'bar',
+          label:'Revenue ($M)',
+          data: revenue,
+          backgroundColor: grad,
+          borderColor:'rgba(61,120,170,0.55)',
+          borderWidth:1,
+          borderRadius:5,
+          yAxisID:'yRev',
+          order:2,
+        },
+        {
+          type:'line',
+          label:'Net Income ($M)',
+          data: netIncome,
+          borderColor:'#3ECFB2',
+          backgroundColor:'rgba(62,207,178,0.08)',
+          pointBackgroundColor:'#3ECFB2',
+          pointBorderColor:'#0D1B2A',
+          pointBorderWidth:2,
+          pointRadius:5,
+          pointHoverRadius:7,
+          tension:0.42,
+          borderWidth:2.5,
+          fill:true,
+          yAxisID:'yNet',
+          order:1,
+        }
+      ]
+    },
+    options:{
+      responsive:true,
+      maintainAspectRatio:false,
+      interaction:{ mode:'index', intersect:false },
+      plugins:{
+        legend:{
+          display:true,
+          position:'top',
+          align:'end',
+          labels:{
+            boxWidth:10,
+            boxHeight:10,
+            borderRadius:3,
+            usePointStyle:false,
+            color:'#8DA5BB',
+            font:{ size:11, weight:'600' },
+            padding:16,
+          }
+        },
+        tooltip:{
+          backgroundColor:'#1A2E45',
+          borderColor:'rgba(61,120,170,0.3)',
+          borderWidth:1,
+          titleColor:'#F0F4F8',
+          bodyColor:'#8DA5BB',
+          padding:12,
+          cornerRadius:8,
+          callbacks:{
+            label:(ctx)=>{
+              const v = ctx.parsed.y;
+              return ` ${ctx.dataset.label}: $${v.toFixed(1)}M`;
+            }
+          }
+        }
+      },
+      scales:{
+        x:{
+          grid:{ display:false },
+          ticks:{ color:'#8DA5BB', font:{ size:11 } },
+          border:{ display:false },
+        },
+        yRev:{
+          type:'linear',
+          position:'left',
+          title:{ display:true, text:'Revenue ($M)', color:'#4A6580', font:{ size:10, weight:'600' } },
+          grid:{ color:'rgba(61,120,170,0.1)' },
+          ticks:{ color:'#8DA5BB', font:{ size:10 }, callback: v=>`$${v}M` },
+          border:{ display:false },
+        },
+        yNet:{
+          type:'linear',
+          position:'right',
+          title:{ display:true, text:'Net Income ($M)', color:'#3ECFB2', font:{ size:10, weight:'600' } },
+          grid:{ drawOnChartArea:false },
+          ticks:{ color:'#3ECFB2', font:{ size:10 }, callback: v=>`$${v}M` },
+          border:{ display:false },
+        }
+      }
+    }
+  });
+})();
+
+
+/* ══════════════════════════════════════════════════════════
+   WATERFALL (Custom HTML)
+══════════════════════════════════════════════════════════ */
+(function buildWaterfall(){
+  const items = [
+    { label:'Revenue',        value: 184.2, type:'total' },
+    { label:'– Cost of Revenue', value:-78.4, type:'neg'   },
+    { label:'Gross Profit',   value:105.8, type:'sub'  },
+    { label:'– Operating Exp.',  value:-58.2, type:'neg'   },
+    { label:'EBITDA',         value: 47.6, type:'sub'  },
+    { label:'– D&A + Interest',  value:-10.4, type:'neg'   },
+    { label:'EBT',            value: 37.2, type:'sub'  },
+    { label:'– Taxes (22.8%)',   value: -8.5, type:'neg'   },
+    { label:'Net Income',     value: 28.7, type:'total' },
+  ];
+
+  const maxVal = 184.2;
+  const container = document.getElementById('waterfallChart');
+
+  items.forEach(item=>{
+    const row = document.createElement('div');
+    row.className='wf-row';
+
+    const lbl = document.createElement('div');
+    lbl.className='wf-label' + (item.type==='total'?' total-label':'');
+    lbl.textContent = item.label;
+
+    const barWrap = document.createElement('div');
+    barWrap.className='wf-bar-wrap';
+
+    const bar = document.createElement('div');
+    bar.className='wf-bar';
+    const pct = Math.abs(item.value)/maxVal*100;
+    bar.style.width = pct+'%';
+    bar.style.left  = item.value < 0 ? (100 - pct) + '%' : '0%';
+
+    if(item.type==='total')  bar.style.background='rgba(62,207,178,0.7)';
+    else if(item.type==='neg') bar.style.background='rgba(229,89,106,0.55)';
+    else                     bar.style.background='rgba(74,101,128,0.55)';
+
+    barWrap.appendChild(bar);
+
+    const val = document.createElement('div');
+    val.className='wf-value '+(item.type==='total'?'total':item.value>0?'pos':'neg');
+    val.textContent = (item.value>=0?'$':'−$')+Math.abs(item.value).toFixed(1)+'M';
+
+    row.appendChild(lbl);
+    row.appendChild(barWrap);
+    row.appendChild(val);
+    container.appendChild(row);
+  });
+})();
+
+
+/* ══════════════════════════════════════════════════════════
+   HEATMAP (NPV Sensitivity Matrix)
+══════════════════════════════════════════════════════════ */
+(function buildHeatmap(){
+  const revGrowth  = ['18%','14%','10%','6%','2%'];  // rows (high→low)
+  const opMargins  = ['20%','24%','28%','32%','36%']; // cols (low→high)
+
+  // NPV values in $M — computed to reflect realistic sensitivity
+  const npvData = [
+    [148, 172, 196, 221, 246],
+    [131, 154, 177, 201, 224],
+    [115, 137, 159, 181, 204],
+    [ 98, 119, 141, 162, 183],
+    [ 81, 101, 122, 142, 163],
+  ];
+
+  const allVals = npvData.flat();
+  const minNPV  = Math.min(...allVals);
+  const maxNPV  = Math.max(...allVals);
+
+  function npvColor(v){
+    const t = (v - minNPV)/(maxNPV - minNPV);
+    if(t < 0.33){
+      const s = t/0.33;
+      return { bg:`rgba(229,${Math.round(89+40*s)},${Math.round(106-30*s)},${0.55+0.15*s})`, fg:'#F0F4F8' };
+    } else if(t < 0.66){
+      const s=(t-0.33)/0.33;
+      return { bg:`rgba(${Math.round(229-60*s)},${Math.round(129+30*s)},${Math.round(76-10*s)},0.65)`, fg:'#F0F4F8' };
+    } else {
+      const s=(t-0.66)/0.34;
+      return { bg:`rgba(${Math.round(169-107*s)},${Math.round(159+48*s)},${Math.round(66+146*s)},0.7)`, fg:'#0D1B2A' };
+    }
+  }
+
+  const grid = document.getElementById('heatmapGrid');
+
+  // top-left corner
+  const corner = document.createElement('div');
+  corner.className='hm-header';
+  corner.style.cssText='grid-column:1; grid-row:1; display:flex; align-items:center; justify-content:center; font-size:9px; color:var(--slate); writing-mode:horizontal-tb;';
+  corner.innerHTML='<span style="opacity:0.5">Rev.↕ / OM→</span>';
+  grid.appendChild(corner);
+
+  // Column headers (operating margins)
+  opMargins.forEach(m=>{
+    const h = document.createElement('div');
+    h.className='hm-header';
+    h.textContent=m;
+    grid.appendChild(h);
+  });
+
+  // Rows
+  revGrowth.forEach((rg,ri)=>{
+    const rowLbl = document.createElement('div');
+    rowLbl.className='hm-row-label';
+    rowLbl.textContent=rg;
+    grid.appendChild(rowLbl);
+
+    npvData[ri].forEach((npv,ci)=>{
+      const {bg,fg} = npvColor(npv);
+      const cell = document.createElement('div');
+      cell.className='hm-cell';
+      cell.style.background=bg;
+      cell.style.color=fg;
+      cell.innerHTML=`$${npv}M<span>NPV</span>`;
+      cell.title=`Rev Growth: ${revGrowth[ri]}, Op. Margin: ${opMargins[ci]} → NPV $${npv}M`;
+      grid.appendChild(cell);
+    });
+  });
+})();
+
+
+/* ══════════════════════════════════════════════════════════
+   DOUGHNUT CHART
+══════════════════════════════════════════════════════════ */
+(function buildDonut(){
+  const segments = [
+    { label:'Audit',    value:72.4, pct:39.3, color:'#1A6EA8' },
+    { label:'Tax',      value:58.9, pct:32.0, color:'#3ECFB2' },
+    { label:'Advisory', value:53.0, pct:28.7, color:'#F0A500' },
+  ];
+
+  const ctx = document.getElementById('donutChart').getContext('2d');
+  new Chart(ctx,{
+    type:'doughnut',
+    data:{
+      labels: segments.map(s=>s.label),
+      datasets:[{
+        data: segments.map(s=>s.value),
+        backgroundColor: segments.map(s=>s.color),
+        borderColor: '#162436',
+        borderWidth: 3,
+        hoverOffset: 6,
+        hoverBorderColor:'#1A2E45',
+      }]
+    },
+    options:{
+      responsive:true,
+      maintainAspectRatio:true,
+      cutout:'70%',
+      plugins:{
+        legend:{ display:false },
+        tooltip:{
+          backgroundColor:'#1A2E45',
+          borderColor:'rgba(61,120,170,0.3)',
+          borderWidth:1,
+          titleColor:'#F0F4F8',
+          bodyColor:'#8DA5BB',
+          cornerRadius:8,
+          padding:10,
+          callbacks:{
+            label:(ctx)=>` $${ctx.parsed.toFixed(1)}M (${segments[ctx.dataIndex].pct}%)`
+          }
+        }
+      }
+    }
+  });
+
+  // Legend
+  const legendEl = document.getElementById('donutLegend');
+  segments.forEach(s=>{
+    const item = document.createElement('div');
+    item.className='legend-item';
+    item.innerHTML=`
+      <div class="legend-dot" style="background:${s.color}"></div>
+      <div style="flex:1">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <span class="legend-text">${s.label}</span>
+          <span class="legend-pct">${s.pct}%</span>
+        </div>
+        <div class="legend-bar-wrap">
+          <div class="legend-bar" style="width:${s.pct}%;background:${s.color}"></div>
+        </div>
+      </div>`;
+    legendEl.appendChild(item);
+  });
+})();
+</script>
+</body>
+</html>
